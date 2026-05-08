@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f0f13;
+      font-family: 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .calculator {
+      width: 340px;
+      background: #1a1a24;
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow:
+        0 32px 64px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(255, 255, 255, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Display */
+    .display {
+      background: #111118;
+      border-radius: 16px;
+      padding: 16px 20px 14px;
+      margin-bottom: 20px;
+      min-height: 108px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .expression {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.35);
+      min-height: 20px;
+      word-break: break-all;
+      text-align: right;
+      line-height: 1.4;
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      direction: rtl;
+      unicode-bidi: bidi-override;
+    }
+
+    .result {
+      font-size: 42px;
+      font-weight: 300;
+      color: #ffffff;
+      letter-spacing: -1px;
+      line-height: 1;
+      word-break: break-all;
+      text-align: right;
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      transition: font-size 0.15s ease;
+    }
+
+    .result.small { font-size: 28px; }
+    .result.smaller { font-size: 20px; }
+
+    /* Button grid */
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      height: 68px;
+      border: none;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 400;
+      cursor: pointer;
+      outline: none;
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 0.08s ease,
+        box-shadow 0.08s ease,
+        background 0.12s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Ripple */
+    button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0);
+      border-radius: inherit;
+      transition: background 0.3s ease;
+      pointer-events: none;
+    }
+
+    button:active::after {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    button:active {
+      transform: scale(0.93);
+    }
+
+    /* Number buttons */
+    .btn-num {
+      background: #252535;
+      color: #e8e8f0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    .btn-num:hover {
+      background: #2e2e42;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    /* Zero button (spans 2 cols) */
+    .btn-zero {
+      grid-column: span 2;
+    }
+
+    /* Operator buttons */
+    .btn-op {
+      background: #2a2a3e;
+      color: #a78bfa;
+      font-size: 22px;
+      font-weight: 500;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(167,139,250,0.1);
+    }
+
+    .btn-op:hover {
+      background: #32324a;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(167,139,250,0.15);
+    }
+
+    .btn-op.active {
+      background: #7c3aed;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.5);
+    }
+
+    /* Equals button */
+    .btn-eq {
+      background: linear-gradient(145deg, #7c3aed, #6d28d9);
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+
+    .btn-eq:hover {
+      background: linear-gradient(145deg, #8b5cf6, #7c3aed);
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.55);
+    }
+
+    /* Function buttons (AC, +/-, %) */
+    .btn-fn {
+      background: #1f2937;
+      color: #9ca3af;
+      font-size: 16px;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .btn-fn:hover {
+      background: #273244;
+      color: #c4cdd8;
+    }
+
+    /* Backspace icon */
+    .btn-fn.btn-back {
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="buttons">
+      <!-- Row 1 -->
+      <button class="btn-fn" data-action="clear">AC</button>
+      <button class="btn-fn btn-back" data-action="backspace">⌫</button>
+      <button class="btn-fn" data-action="percent">%</button>
+      <button class="btn-op" data-action="operator" data-value="÷">÷</button>
+
+      <!-- Row 2 -->
+      <button class="btn-num" data-action="digit" data-value="7">7</button>
+      <button class="btn-num" data-action="digit" data-value="8">8</button>
+      <button class="btn-num" data-action="digit" data-value="9">9</button>
+      <button class="btn-op" data-action="operator" data-value="×">×</button>
+
+      <!-- Row 3 -->
+      <button class="btn-num" data-action="digit" data-value="4">4</button>
+      <button class="btn-num" data-action="digit" data-value="5">5</button>
+      <button class="btn-num" data-action="digit" data-value="6">6</button>
+      <button class="btn-op" data-action="operator" data-value="−">−</button>
+
+      <!-- Row 4 -->
+      <button class="btn-num" data-action="digit" data-value="1">1</button>
+      <button class="btn-num" data-action="digit" data-value="2">2</button>
+      <button class="btn-num" data-action="digit" data-value="3">3</button>
+      <button class="btn-op" data-action="operator" data-value="+">+</button>
+
+      <!-- Row 5 -->
+      <button class="btn-num btn-zero" data-action="digit" data-value="0">0</button>
+      <button class="btn-num" data-action="decimal">.</button>
+      <button class="btn-eq" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    const expressionEl = document.getElementById('expression');
+    const resultEl = document.getElementById('result');
+
+    let state = {
+      current: '0',       // number being typed
+      previous: null,     // previous number
+      operator: null,     // pending operator
+      expression: '',     // full display expression
+      justEvaluated: false,
+      hasError: false,
+    };
+
+    function updateDisplay() {
+      expressionEl.textContent = state.expression;
+
+      const val = state.current;
+      resultEl.textContent = val;
+
+      const len = val.replace('.', '').replace('-', '').length;
+      resultEl.className = 'result';
+      if (len > 12) resultEl.classList.add('smaller');
+      else if (len > 9) resultEl.classList.add('small');
+    }
+
+    function highlightOperator(op) {
+      document.querySelectorAll('.btn-op').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.value === op);
+      });
+    }
+
+    function clearHighlight() {
+      document.querySelectorAll('.btn-op').forEach(btn => btn.classList.remove('active'));
+    }
+
+    function formatNumber(n) {
+      if (!isFinite(n)) return 'Error';
+      // Avoid floating point display noise
+      const s = parseFloat(n.toPrecision(12)).toString();
+      return s;
+    }
+
+    function evaluate(a, op, b) {
+      const x = parseFloat(a), y = parseFloat(b);
+      if (isNaN(x) || isNaN(y)) return NaN;
+      switch (op) {
+        case '+': return x + y;
+        case '−': return x - y;
+        case '×': return x * y;
+        case '÷':
+          if (y === 0) return Infinity;
+          return x / y;
+      }
+      return NaN;
+    }
+
+    function handleDigit(val) {
+      if (state.hasError) return;
+      if (state.justEvaluated) {
+        // Start fresh number after evaluation
+        state.current = val;
+        state.expression = '';
+        state.justEvaluated = false;
+      } else if (state.current === '0' && val !== '.') {
+        state.current = val;
+      } else {
+        if (state.current.replace('-','').replace('.','').length >= 15) return;
+        state.current += val;
+      }
+      updateDisplay();
+    }
+
+    function handleDecimal() {
+      if (state.hasError) return;
+      if (state.justEvaluated) {
+        state.current = '0.';
+        state.expression = '';
+        state.justEvaluated = false;
+        updateDisplay();
+        return;
+      }
+      if (!state.current.includes('.')) {
+        state.current += '.';
+        updateDisplay();
+      }
+    }
+
+    function handleOperator(op) {
+      if (state.hasError) return;
+      clearHighlight();
+      state.justEvaluated = false;
+
+      if (state.operator && state.previous !== null) {
+        // Chain operation: evaluate what we have first
+        const res = evaluate(state.previous, state.operator, state.current);
+        const resStr = formatNumber(res);
+        state.expression = resStr + ' ' + op;
+        state.previous = resStr;
+        state.current = resStr;
+      } else {
+        state.expression = state.current + ' ' + op;
+        state.previous = state.current;
+      }
+
+      state.operator = op;
+      // Next digit will replace current
+      state.current = state.previous;
+      state._waitingForOperand = true;
+
+      highlightOperator(op);
+      updateDisplay();
+    }
+
+    // We track whether we're waiting for a new operand after operator press
+    // Override handleDigit slightly:
+    const _origHandleDigit = handleDigit;
+
+    function handleDigitWithOperandFlag(val) {
+      if (state._waitingForOperand) {
+        state.current = val === '.' ? '0.' : val;
+        state._waitingForOperand = false;
+        updateDisplay();
+        return;
+      }
+      _origHandleDigit(val);
+    }
+
+    function handleDecimalWithOperandFlag() {
+      if (state._waitingForOperand) {
+        state.current = '0.';
+        state._waitingForOperand = false;
+        updateDisplay();
+        return;
+      }
+      handleDecimal();
+    }
+
+    function handleEquals() {
+      if (state.hasError || !state.operator || state.previous === null) return;
+      clearHighlight();
+
+      const a = state.previous;
+      const b = state._waitingForOperand ? state.previous : state.current;
+      const res = evaluate(a, state.operator, b);
+      const resStr = formatNumber(res);
+
+      state.expression = a + ' ' + state.operator + ' ' + (state._waitingForOperand ? a : state.current) + ' =';
+      state.current = resStr;
+      state.previous = null;
+      state.operator = null;
+      state.justEvaluated = true;
+      state._waitingForOperand = false;
+
+      if (!isFinite(res)) {
+        state.current = 'Error';
+        state.hasError = true;
+      }
+
+      updateDisplay();
+    }
+
+    function handleClear() {
+      state = {
+        current: '0',
+        previous: null,
+        operator: null,
+        expression: '',
+        justEvaluated: false,
+        hasError: false,
+        _waitingForOperand: false,
+      };
+      clearHighlight();
+      updateDisplay();
+    }
+
+    function handleBackspace() {
+      if (state.hasError || state.justEvaluated) {
+        handleClear();
+        return;
+      }
+      if (state._waitingForOperand) return;
+      if (state.current.length > 1) {
+        state.current = state.current.slice(0, -1);
+      } else {
+        state.current = '0';
+      }
+      updateDisplay();
+    }
+
+    function handlePercent() {
+      if (state.hasError) return;
+      const n = parseFloat(state.current);
+      if (isNaN(n)) return;
+      state.current = formatNumber(n / 100);
+      state.justEvaluated = false;
+      updateDisplay();
+    }
+
+    // Button click handler
+    document.querySelector('.buttons').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+
+      const action = btn.dataset.action;
+      const value = btn.dataset.value;
+
+      switch (action) {
+        case 'digit':   handleDigitWithOperandFlag(value); break;
+        case 'decimal': handleDecimalWithOperandFlag(); break;
+        case 'operator': handleOperator(value); break;
+        case 'equals':  handleEquals(); break;
+        case 'clear':   handleClear(); break;
+        case 'backspace': handleBackspace(); break;
+        case 'percent': handlePercent(); break;
+      }
+    });
+
+    // Keyboard support
+    document.addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey) return;
+      const key = e.key;
+
+      if (key >= '0' && key <= '9') { handleDigitWithOperandFlag(key); return; }
+      if (key === '.') { handleDecimalWithOperandFlag(); return; }
+      if (key === '+') { handleOperator('+'); return; }
+      if (key === '-') { handleOperator('−'); return; }
+      if (key === '*') { handleOperator('×'); return; }
+      if (key === '/') { e.preventDefault(); handleOperator('÷'); return; }
+      if (key === 'Enter' || key === '=') { handleEquals(); return; }
+      if (key === 'Backspace') { handleBackspace(); return; }
+      if (key === 'Escape') { handleClear(); return; }
+      if (key === '%') { handlePercent(); return; }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
